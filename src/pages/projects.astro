@@ -1,6 +1,33 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { projects } from '../lib/data';
+
+// Every card gets a cover: the project's own image, else the thumbnail of its
+// YouTube video (each video used once), else a typographic cover with its
+// initials. GIF covers show a still frame and play on hover (projects.ts).
+const ytId = (url?: string) => url?.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/)?.[1];
+const usedVideos = new Set<string>();
+const initials = (title: string) => {
+  const words = title
+    .split(/ — | - /)[0]
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, words[0].length <= 4 ? 4 : 2).toUpperCase();
+  return words.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+};
+
+const cards = projects.map((p) => {
+  let cover = p.image;
+  if (!cover) {
+    const id = ytId(p.video);
+    if (id && !usedVideos.has(id)) {
+      usedVideos.add(id);
+      cover = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    }
+  }
+  return { ...p, cover, animated: !!cover?.endsWith('.gif'), mono: initials(p.title) };
+});
 ---
 
 <BaseLayout title="Projects — SepraB" description="Projects and shipped titles Sergio Prada worked on: simulators, VR, educational apps, and Unity engine support credits.">
@@ -10,11 +37,16 @@ import { projects } from '../lib/data';
     public reference, so this is the visible part — my <a href="https://www.linkedin.com/in/seprab/">LinkedIn</a> and <a href="/cv/">CV</a> tell the fuller story.
   </p>
 
-  <ul class="post-grid projects-grid">
-    {projects.map((p) => (
-      <li class:list={['card', { 'has-cover': !!p.image }]}>
-        {p.image && <img class="cover" src={p.image} alt="" loading="lazy" />}
-        <strong class="title">{p.title}</strong>
+  <ul class="post-grid projects-grid wide">
+    {cards.map((p) => (
+      <li class:list={['card', 'has-cover']}>
+        <div class:list={['cover', { art: !p.cover, animated: p.animated }]}>
+          {p.cover
+            ? <img src={p.cover} alt="" loading="lazy" />
+            : <span class="mono" aria-hidden="true">{p.mono}</span>}
+          {p.animated && <span class="play-hint" aria-hidden="true">Hover to play</span>}
+        </div>
+        <button class="title" type="button" aria-haspopup="dialog">{p.title}</button>
         <p class="desc">{p.description}</p>
         {(p.video || p.link) && (
           <div class="tags">
@@ -25,4 +57,22 @@ import { projects } from '../lib/data';
       </li>
     ))}
   </ul>
+
+  <dialog class="project-sheet" aria-labelledby="project-sheet-title">
+    <div class="sheet-panel">
+      <button class="sheet-close" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <div class="sheet-cover"></div>
+      <div class="sheet-body">
+        <h2 id="project-sheet-title"></h2>
+        <p class="sheet-desc"></p>
+        <div class="tags sheet-tags"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    import '../scripts/projects.ts';
+  </script>
 </BaseLayout>
