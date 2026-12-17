@@ -37,6 +37,15 @@ const schema = {
   schema={schema}
 >
   <section class="hero">
+    <!-- decorative layers: drifting light, a moving scene-view grid floor,
+         and a spotlight that follows the pointer (src/scripts/motion.ts) -->
+    <div class="hero-fx" aria-hidden="true">
+      <span class="blob b1"></span>
+      <span class="blob b2"></span>
+      <span class="blob b3"></span>
+      <div class="floor"></div>
+      <div class="spot"></div>
+    </div>
     <div class="hero-text">
       <h1>{cv.basics.name}</h1>
       <p class="tagline">{cv.basics.headline}</p>
@@ -53,7 +62,9 @@ const schema = {
         />
       </div>
     </div>
-    <img class="portrait" src={photo} alt="Sergio Prada" width="180" height="180" />
+    <div class="portrait-wrap">
+      <img class="portrait" src={photo} alt="Sergio Prada" width="180" height="180" />
+    </div>
   </section>
 
   <p class="credits-strip">

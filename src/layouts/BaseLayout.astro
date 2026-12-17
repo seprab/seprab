@@ -69,6 +69,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         const saved = localStorage.getItem('theme');
         const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
         if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+        // Lets CSS hide blocks that scroll-reveal will bring in; motion.ts
+        // removes it again where the browser can't reveal them.
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          document.documentElement.classList.add('motion');
       })();
     </script>
 
@@ -88,5 +92,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <slot />
     </main>
     <Footer />
+    <script>
+      import '../scripts/motion.ts';
+    </script>
   </body>
 </html>

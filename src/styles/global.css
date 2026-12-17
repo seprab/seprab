@@ -5,8 +5,10 @@
 
    Design language: one committed color, the deep teal that descends from
    the old Cayman theme's #157878, used as a full-width hero band with a
-   faint scene-view grid (a nod to the engine editors Sergio works in), on
-   clean white pages. An editorial serif (Newsreader) for headings and
+   living scene-view grid floor, drifting light and a pointer spotlight (a
+   nod to the engine editors Sergio works in), on clean white pages. Depth
+   comes from tilting cards, glare and lit edges; movement from scroll
+   reveals, page transitions and a theme switch that spreads from the toggle. An editorial serif (Newsreader) for headings and
    long-form reading, IBM Plex Sans for interface text, IBM Plex Mono only
    for dates and code. Hairline rules instead of heavy boxes, soft layered
    shadows only on things you can click, and short motion that respects
@@ -38,6 +40,14 @@
   --hero-ghost-border: rgb(255 255 255 / 0.24);
   --hero-primary-bg: #f2f7f5;
   --hero-primary-fg: #0b4944;
+  --hero-spot: rgb(160 240 214 / 0.16);
+  --hero-ring: #8fe3c7;
+  --blob-1: #1fa58f;
+  --blob-2: #0e8fa8;
+  --blob-3: #7fd6a8;
+  --blob-opacity: 0.55;
+  --blob-blend: screen;
+  --glare: rgb(255 255 255 / 0.55);
 
   --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   --font-serif: var(--font-display);
@@ -74,6 +84,13 @@
   --hero-ghost-border: rgb(114 208 174 / 0.28);
   --hero-primary-bg: #72d0ae;
   --hero-primary-fg: #0f1513;
+  --hero-spot: rgb(114 208 174 / 0.12);
+  --hero-ring: #72d0ae;
+  --blob-1: #1c6b58;
+  --blob-2: #0f4f63;
+  --blob-3: #2f7f62;
+  --blob-opacity: 0.5;
+  --glare: rgb(114 208 174 / 0.1);
 }
 
 /* ---- reset-ish ---- */
@@ -220,6 +237,13 @@ main.container {
   border-bottom: 1px solid var(--border);
 }
 
+.site-header {
+  transition: box-shadow 0.3s var(--ease), background-color 0.3s var(--ease);
+}
+.site-header.scrolled {
+  box-shadow: 0 6px 24px -12px rgb(0 0 0 / 0.25);
+}
+
 .site-header .inner {
   max-width: var(--measure);
   margin: 0 auto;
@@ -291,7 +315,17 @@ main.container {
   transform: scaleX(1);
 }
 .site-header nav a[aria-current='page'] {
-  color: var(--fg);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  margin: 0 -0.35rem;
+}
+[data-theme='dark'] .site-header nav a[aria-current='page'] {
+  color: var(--accent);
+}
+.site-header nav a[aria-current='page']::after {
+  display: none;
 }
 
 @media (max-width: 480px) {
@@ -303,22 +337,21 @@ main.container {
   }
 }
 
-/* ---- hero (home page): a full-width teal band ---- */
+/* ---- hero (home page): a living teal band ---- */
 .hero {
   position: relative;
   isolation: isolate;
-  padding: 4.5rem 0 3.75rem;
+  padding: 5rem 0 4.5rem;
   display: flex;
-  gap: 2.75rem;
+  gap: 3rem;
   align-items: center;
   justify-content: space-between;
   color: var(--hero-fg);
 }
-/* the band itself reaches both edges of the window, while the content stays
-   on the reading column; a faint scene-view grid fades in toward the photo */
+/* the band reaches both edges of the window, while the content stays on
+   the reading column */
 .hero::before,
-.hero::after {
-  content: '';
+.hero-fx {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -327,53 +360,134 @@ main.container {
   z-index: -1;
 }
 .hero::before {
+  content: '';
   background: var(--hero-bg);
 }
-.hero::after {
+.hero-fx {
+  overflow: hidden;
+  pointer-events: none;
+}
+/* drifting pools of light */
+.hero-fx .blob {
+  position: absolute;
+  width: 38rem;
+  height: 38rem;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: var(--blob-opacity);
+  mix-blend-mode: var(--blob-blend);
+}
+.hero-fx .b1 {
+  background: var(--blob-1);
+  top: -16rem;
+  left: 50%;
+  margin-left: -6rem;
+}
+.hero-fx .b2 {
+  background: var(--blob-2);
+  bottom: -22rem;
+  left: 50%;
+  margin-left: -34rem;
+  width: 44rem;
+  height: 44rem;
+}
+.hero-fx .b3 {
+  background: var(--blob-3);
+  top: 10%;
+  left: 50%;
+  margin-left: 14rem;
+  width: 26rem;
+  height: 26rem;
+}
+/* a scene-view grid floor that keeps moving toward you */
+.hero-fx .floor {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: -2px;
+  height: 62%;
   background-image:
     linear-gradient(var(--hero-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--hero-line) 1px, transparent 1px);
-  background-size: 34px 34px;
-  background-position: center center;
-  -webkit-mask-image: radial-gradient(70% 120% at 72% 50%, #000 0%, transparent 75%);
-  mask-image: radial-gradient(70% 120% at 72% 50%, #000 0%, transparent 75%);
+  background-size: 48px 48px;
+  transform: perspective(420px) rotateX(64deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 85%);
+  mask-image: linear-gradient(to top, #000 0%, transparent 85%);
+}
+/* a soft spotlight that follows the pointer (motion.ts sets --mx/--my) */
+.hero-fx .spot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    26rem circle at var(--mx, 50%) var(--my, 50%),
+    var(--hero-spot),
+    transparent 70%
+  );
+  transition: opacity 0.5s var(--ease);
+}
+.hero:hover .hero-fx .spot {
+  opacity: 1;
+}
+
+/* portrait: leans toward the pointer, framed by a slowly turning ring */
+.portrait-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  padding: 7px;
+  transform: perspective(700px) rotateY(calc(var(--px, 0) * 16deg)) rotateX(calc(var(--py, 0) * -16deg));
+  transition: transform 0.6s var(--ease);
+}
+.portrait-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 1.5px;
+  background: conic-gradient(from var(--ring-angle, 0deg), var(--hero-ring), transparent 30%, transparent 55%, var(--hero-ring) 80%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 .hero .portrait {
-  flex: 0 0 auto;
+  display: block;
   width: 184px;
   height: 184px;
   border-radius: 50%;
   object-fit: cover;
-  /* thin ring set off from the photo instead of a heavy border */
-  outline: 1px solid var(--hero-ghost-border);
-  outline-offset: 8px;
-  box-shadow: 0 20px 50px -18px rgb(0 0 0 / 0.55);
-  transition: transform 0.5s var(--ease), outline-color 0.3s var(--ease);
-}
-.hero .portrait:hover {
-  transform: rotate(-3deg) scale(1.02);
-  outline-color: var(--hero-fg);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.6);
 }
 @media (max-width: 640px) {
   .hero {
     flex-direction: column-reverse;
     align-items: flex-start;
     gap: 1.75rem;
-    padding: 2.75rem 0 2.75rem;
+    padding: 3rem 0 3.25rem;
   }
   .hero .portrait {
     width: 104px;
     height: 104px;
-    outline-offset: 5px;
+  }
+  .portrait-wrap {
+    padding: 5px;
+  }
+  .hero-fx .floor {
+    height: 40%;
   }
 }
 .hero h1 {
   margin: 0 0 0.55rem;
-  color: var(--hero-fg);
-  font-size: clamp(2.7rem, 7.5vw, 3.75rem);
+  font-size: clamp(2.8rem, 7.5vw, 3.9rem);
   font-weight: 520;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.032em;
   line-height: 1.02;
+  /* light catches the top of the letters */
+  background: linear-gradient(175deg, var(--hero-fg) 40%, var(--hero-muted));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .hero .tagline {
   margin: 0;
@@ -384,7 +498,7 @@ main.container {
 .hero .positioning {
   margin: 1.4rem 0 0;
   font-family: var(--font-serif);
-  font-size: 1.25rem;
+  font-size: 1.27rem;
   line-height: 1.55;
   max-width: 32rem;
   color: var(--hero-fg);
@@ -392,20 +506,23 @@ main.container {
 .hero .links {
   display: flex;
   gap: 0.55rem;
-  margin-top: 1.9rem;
+  margin-top: 2rem;
   flex-wrap: wrap;
 }
 .hero a:focus-visible {
   outline-color: var(--hero-fg);
 }
 
-/* credits: a quiet ledger with a teal rule */
+/* credits: a raised card with a teal edge */
 .credits-strip {
-  margin: 2.25rem 0 0;
-  padding: 0.95rem 1.1rem 0.95rem 1.2rem;
-  border-left: 2px solid var(--accent);
-  background: var(--bg-soft);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  position: relative;
+  margin: -1.75rem 0 0; /* overlaps the bottom of the hero band */
+  padding: 1rem 1.25rem 1rem 1.35rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
   color: var(--fg-muted);
   font-size: 0.95rem;
   line-height: 1.75;
@@ -423,14 +540,30 @@ main.container {
   text-decoration-color: var(--accent);
 }
 
-/* ---- home-page sections, separated by hairlines ---- */
+/* ---- home-page sections ---- */
 .hero ~ section {
-  margin-top: 3.75rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--border);
+  margin-top: 4rem;
 }
 .hero ~ section > h2 {
+  position: relative;
   margin-top: 0;
+  padding-bottom: 0.6rem;
+}
+/* a short accent rule that draws itself under each heading */
+.hero ~ section > h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 2.75rem;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 30%, transparent));
+  transform-origin: left;
+  transition: transform 0.8s var(--ease) 0.2s;
+}
+.motion .hero ~ section.reveal:not(.in) > h2::after {
+  transform: scaleX(0);
 }
 
 /* compact home-page timeline */
@@ -448,7 +581,7 @@ main.container {
   border-radius: var(--radius);
   padding: 1.2rem 1.35rem;
   margin: 1.1rem 0;
-  background: var(--surface);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--bg-soft)));
   box-shadow: var(--shadow);
   transition:
     transform 0.3s var(--ease),
@@ -473,7 +606,6 @@ main.container {
   overflow: hidden; /* clip the cover image to the card's rounded corners */
 }
 .post-grid .card:hover {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-lift);
   border-color: var(--border-strong);
 }
@@ -553,6 +685,76 @@ main.container {
 }
 .projects-grid .card:hover .cover {
   transform: scale(1.03);
+}
+
+/* ---- depth: cards tilt toward the pointer, with glare and a lit edge ---- */
+.post-grid .card,
+.kudos figure {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+  transform-style: preserve-3d;
+}
+.post-grid .card:hover,
+.kudos figure:hover {
+  --lift: -4px;
+}
+.post-grid .card.tilting,
+.kudos figure.tilting {
+  transition:
+    transform 0.12s linear,
+    box-shadow 0.3s var(--ease),
+    border-color 0.3s var(--ease),
+    opacity 0.7s var(--ease),
+    translate 0.8s var(--ease),
+    filter 0.7s var(--ease);
+}
+/* glare that follows the pointer */
+.post-grid .card::before,
+.kudos figure::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(22rem circle at var(--gx, 50%) var(--gy, 0%), var(--glare), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+}
+/* a gradient edge that lights up on hover */
+.post-grid .card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(140deg, var(--accent), transparent 38%, transparent 62%, color-mix(in srgb, var(--accent) 60%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+}
+.post-grid .card:hover::before,
+.post-grid .card:hover::after,
+.kudos figure:hover::after {
+  opacity: 1;
+}
+.post-grid .card > *,
+.kudos figure > * {
+  position: relative;
+  z-index: 1;
+}
+/* keep the blog card's stretched link above the glare so the whole card clicks */
+.post-grid:not(.projects-grid) .card > a {
+  position: static;
+}
+.post-grid:not(.projects-grid) .card > a::after {
+  z-index: 4;
+}
+.post-grid .card > .cover {
+  position: static;
 }
 
 /* ---- CV tabs: a segmented control ---- */
@@ -640,6 +842,23 @@ a.chip:hover {
     border-color 0.2s var(--ease),
     color 0.2s var(--ease);
 }
+/* a sheen sweeps across a button when you point at it */
+.button {
+  position: relative;
+  overflow: hidden;
+}
+.button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+.button:hover::after {
+  transform: translateX(110%);
+  transition: transform 0.7s var(--ease);
+}
 .button:hover {
   text-decoration: none;
   color: var(--bg);
@@ -687,6 +906,8 @@ a.chip:hover {
   filter: brightness(1.06);
 }
 .hero .links .button:not(:last-child) {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   background: var(--hero-ghost);
   border-color: var(--hero-ghost-border);
   color: var(--hero-fg);
@@ -1009,45 +1230,167 @@ article > .meta time {
 [data-theme='dark'] .theme-toggle .sun { display: none; }
 :root:not([data-theme='dark']) .theme-toggle .moon { display: none; }
 
-/* ---- motion ---- */
+/* ---- motion ---------------------------------------------------------------
+   Everything below is progressive enhancement. `.motion` is set before paint
+   only when the visitor hasn't asked for reduced motion (BaseLayout.astro);
+   src/scripts/motion.ts drives the scroll reveals, tilt and spotlight. */
+
+@property --ring-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes spin-ring {
+  to { --ring-angle: 360deg; }
+}
+@keyframes drift-a {
+  50% { transform: translate(-5rem, 3rem) scale(1.12); }
+}
+@keyframes drift-b {
+  50% { transform: translate(6rem, -2rem) scale(0.92); }
+}
+@keyframes drift-c {
+  50% { transform: translate(-3rem, -4rem) scale(1.2); }
+}
+@keyframes travel {
+  to { background-position: 0 48px; }
+}
 @keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes draw-down {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* scroll reveal: `translate` (not `transform`) so it never fights the tilt */
+.motion .reveal {
+  transition:
+    opacity 0.7s var(--ease),
+    translate 0.8s var(--ease),
+    filter 0.7s var(--ease);
+}
+.motion .reveal:not(.in) {
+  opacity: 0;
+  translate: 0 26px;
+  filter: blur(4px);
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  /* page content settles in, one block after another */
-  main.container > :not(.hero),
+  /* hero builds itself in on load */
   .hero-text > *,
-  .hero .portrait {
-    animation: rise 0.7s var(--ease) backwards;
+  .portrait-wrap {
+    animation: rise 0.8s var(--ease) backwards;
   }
-  main.container > :nth-child(2) { animation-delay: 0.24s; }
-  main.container > :nth-child(3) { animation-delay: 0.3s; }
-  main.container > :nth-child(n + 4) { animation-delay: 0.36s; }
-  .hero-text > :nth-child(2) { animation-delay: 0.06s; }
-  .hero-text > :nth-child(3) { animation-delay: 0.12s; }
-  .hero-text > :nth-child(4) { animation-delay: 0.18s; }
-  .hero .portrait { animation-delay: 0.1s; }
+  .hero-text > :nth-child(2) { animation-delay: 0.07s; }
+  .hero-text > :nth-child(3) { animation-delay: 0.14s; }
+  .hero-text > :nth-child(4) { animation-delay: 0.21s; }
+  .portrait-wrap { animation-delay: 0.12s; }
+
+  .hero-fx .b1 { animation: drift-a 19s ease-in-out infinite; }
+  .hero-fx .b2 { animation: drift-b 23s ease-in-out infinite; }
+  .hero-fx .b3 { animation: drift-c 15s ease-in-out infinite; }
+  .hero-fx .floor { animation: travel 2.6s linear infinite; }
+  .portrait-wrap::before { animation: spin-ring 9s linear infinite; }
 
   .timeline details[open] > *:not(summary) {
     animation: reveal 0.35s var(--ease) backwards;
+  }
+
+  /* the timeline's line draws itself as you scroll past it */
+  @supports (animation-timeline: view()) {
+    .timeline::after {
+      content: '';
+      position: absolute;
+      left: calc(0.43rem - 0.5px);
+      top: 0.5rem;
+      bottom: 0.5rem;
+      width: 2px;
+      border-radius: 2px;
+      background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 20%, transparent));
+      transform-origin: top;
+      animation: draw-down linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 55%;
+      z-index: 0;
+    }
+    .timeline > li::before {
+      z-index: 1;
+    }
+
+    /* reading progress on blog posts */
+    .read-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 20;
+      background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+      transform-origin: left;
+      animation: grow-x linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  /* smooth page-to-page transitions (cross-document View Transitions);
+     the header stays put and the current-page pill glides to its new spot */
+  @view-transition {
+    navigation: auto;
+  }
+  .site-header {
+    view-transition-name: site-header;
+  }
+  .site-header nav a[aria-current='page'] {
+    view-transition-name: nav-current;
+  }
+  ::view-transition-old(root) {
+    animation: 0.22s var(--ease) both vt-out;
+  }
+  ::view-transition-new(root) {
+    animation: 0.45s var(--ease) 0.05s both vt-in;
+  }
+  ::view-transition-group(nav-current) {
+    animation-duration: 0.45s;
+    animation-timing-function: var(--ease);
+  }
+}
+@keyframes vt-out {
+  to { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes vt-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+/* theme switch: the new theme spreads out in a circle from the toggle
+   (ThemeToggle.astro), so the default cross-fade is turned off */
+html.theme-switching .site-header,
+html.theme-switching .site-header nav a {
+  view-transition-name: none;
+}
+html.theme-switching::view-transition-old(root),
+html.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.read-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .read-progress {
+      display: block;
+    }
   }
 }
 
