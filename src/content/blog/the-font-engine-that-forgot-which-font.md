@@ -6,7 +6,7 @@ description: >-
   contract you can rely on once threads are involved.
 pubDate: 2026-10-01
 tags: [unity, textcore, concurrency, cpp, debugging]
-draft: true
+draft: false
 ---
 
 This quarter's longest investigation started as an Editor crash inside
