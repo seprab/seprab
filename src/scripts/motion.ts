@@ -20,7 +20,8 @@ if (header) {
 // Blocks fade and rise into place as they enter the viewport; siblings in a
 // grid or list arrive one after another.
 const REVEAL = [
-  'main.container > :not(.hero):not(.read-progress):not(article)',
+  'main.container > :not(.hero):not(.bento):not(.read-progress):not(article):not(dialog):not(script)',
+  '.bento > *',
   '.post-grid > li',
   '.timeline > li',
   '.kudos figure',
@@ -100,4 +101,34 @@ if (finePointer && !reduced) {
       card.style.setProperty('--ry', '0deg');
     });
   }
+}
+
+// ---- bento: a light that follows the pointer across every tile's border ------
+const bento = document.querySelector<HTMLElement>('.bento');
+if (bento && finePointer && !reduced) {
+  const tiles = [...bento.querySelectorAll<HTMLElement>('.tile')];
+  let raf = 0;
+  bento.addEventListener('pointermove', (ev) => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      for (const t of tiles) {
+        const r = t.getBoundingClientRect();
+        t.style.setProperty('--x', `${ev.clientX - r.left}px`);
+        t.style.setProperty('--y', `${ev.clientY - r.top}px`);
+      }
+    });
+  });
+}
+
+// ---- local time in Montreal, ticking --------------------------------------------
+for (const el of document.querySelectorAll<HTMLElement>('.local-time')) {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: el.dataset.tz,
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  const tick = () => (el.textContent = fmt.format(new Date()));
+  tick();
+  setInterval(tick, 15_000);
+  el.closest('.tile')?.classList.add('has-time');
 }

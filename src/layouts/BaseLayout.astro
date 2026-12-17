@@ -3,6 +3,7 @@
 // Every page wraps its content in this layout.
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 import '../styles/global.css';
 import '../styles/print.css';
 
@@ -92,6 +93,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <slot />
     </main>
     <Footer />
+    <CommandPalette />
     <script>
       import '../scripts/motion.ts';
     </script>

@@ -1,0 +1,211 @@
+---
+// Site-wide command palette (⌘K / Ctrl+K, or "/"): jump to any page, post or
+// project, open a profile, or flip the theme. The index is built here at
+// build time from the same data the pages use, so it never goes stale.
+import { getCollection } from 'astro:content';
+import { cv, projects } from '../lib/data';
+
+type Item = { group: string; title: string; hint?: string; url?: string; action?: string; keywords?: string };
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+
+const items: Item[] = [
+  { group: 'Pages', title: 'Home', url: '/' },
+  { group: 'Pages', title: 'Blog', hint: `${posts.length} posts`, url: '/blog/' },
+  { group: 'Pages', title: 'CV', hint: 'Experience, skills, kudos', url: '/cv/' },
+  { group: 'Pages', title: 'Projects', hint: 'Projects & credits', url: '/projects/' },
+  { group: 'Pages', title: 'Download CV (PDF)', url: '/sergio-prada-cv.pdf' },
+  ...posts.map((p) => ({
+    group: 'Posts',
+    title: p.data.title,
+    hint: p.data.pubDate.toISOString().slice(0, 10),
+    url: `/blog/${p.id}/`,
+    keywords: `${p.data.description} ${p.data.tags.join(' ')}`,
+  })),
+  ...projects.map((p) => ({
+    group: 'Projects',
+    title: p.title,
+    hint: p.link ? new URL(p.link).hostname.replace(/^www\./, '') : 'Projects page',
+    url: p.link ?? p.video ?? '/projects/',
+    keywords: p.description,
+  })),
+  ...cv.basics.links
+    .filter((l) => !l.url.includes('seprab.com'))
+    .map((l) => ({ group: 'Elsewhere', title: l.label, hint: new URL(l.url).hostname.replace(/^www\./, ''), url: l.url })),
+  { group: 'Elsewhere', title: 'Email Sergio', hint: 'Reach out', url: `mailto:${cv.basics.email}` },
+  { group: 'Actions', title: 'Switch light / dark theme', action: 'theme', keywords: 'dark mode light mode color' },
+];
+const json = JSON.stringify(items).replace(/</g, '\\u003c');
+---
+
+<dialog class="cmdk" aria-label="Search the site">
+  <div class="cmdk-box">
+    <div class="cmdk-row">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" />
+      </svg>
+      <input
+        type="text"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="cmdk-list"
+        aria-autocomplete="list"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Search pages, posts and projects…"
+      />
+      <kbd class="cmdk-esc">Esc</kbd>
+    </div>
+    <ul id="cmdk-list" class="cmdk-list" role="listbox" aria-label="Results"></ul>
+    <div class="cmdk-foot" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+      <span><kbd>↵</kbd> open</span>
+      <span><kbd>Esc</kbd> close</span>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="cmdk-data" set:html={json} />
+
+<script>
+  type Item = { group: string; title: string; hint?: string; url?: string; action?: string; keywords?: string };
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.cmdk');
+  const dataEl = document.getElementById('cmdk-data');
+  if (dialog && dataEl) {
+    const items: Item[] = JSON.parse(dataEl.textContent || '[]');
+    const input = dialog.querySelector('input')!;
+    const list = dialog.querySelector<HTMLUListElement>('.cmdk-list')!;
+    const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll('.mod-key').forEach((k) => (k.textContent = isMac ? '⌘' : 'Ctrl'));
+
+    let shown: Item[] = [];
+    let active = 0;
+
+    // Small fuzzy score: exact substring in the title beats a match in the
+    // description, which beats letters that merely appear in order.
+    const score = (it: Item, q: string): number => {
+      if (!q) return 1;
+      const t = it.title.toLowerCase();
+      const k = `${it.hint ?? ''} ${it.keywords ?? ''} ${it.group}`.toLowerCase();
+      const words = q.split(/\s+/).filter(Boolean);
+      let s = 0;
+      for (const w of words) {
+        if (t.startsWith(w)) s += 12;
+        else if (t.includes(` ${w}`)) s += 9;
+        else if (t.includes(w)) s += 6;
+        else if (k.includes(w)) s += 3;
+        else {
+          // letters in order, but close together (so "ponder" doesn't
+          // match a title that merely contains p…o…n…d…e…r)
+          let i = 0;
+          let start = -1;
+          let end = -1;
+          for (let j = 0; j < t.length && i < w.length; j++) {
+            if (t[j] === w[i]) {
+              if (i === 0) start = j;
+              end = j;
+              i++;
+            }
+          }
+          if (i < w.length || end - start > w.length * 2) return 0;
+          s += 1;
+        }
+      }
+      return s;
+    };
+
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+    const render = () => {
+      const q = input.value.trim().toLowerCase();
+      const ranked = items
+        .map((it, i) => ({ it, s: score(it, q), i }))
+        .filter((r) => r.s > 0)
+        .sort((a, b) => (q ? b.s - a.s : 0) || a.i - b.i);
+      // keep groups together, in the order their best result appears
+      const order: string[] = [];
+      for (const r of ranked) if (!order.includes(r.it.group)) order.push(r.it.group);
+      shown = order.flatMap((g) => ranked.filter((r) => r.it.group === g).map((r) => r.it));
+      active = Math.min(active, Math.max(shown.length - 1, 0));
+      let html = '';
+      let last = '';
+      shown.forEach((it, i) => {
+        if (it.group !== last) {
+          html += `<li class="cmdk-group" role="presentation">${esc(it.group)}</li>`;
+          last = it.group;
+        }
+        const ext = it.url && /^(https?:|mailto:)/.test(it.url);
+        html += `<li id="cmdk-opt-${i}" class="cmdk-item" role="option" data-i="${i}" aria-selected="${i === active}">
+          <span class="t">${esc(it.title)}</span>${it.hint ? `<span class="h">${esc(it.hint)}</span>` : ''}${ext ? '<span class="ext" aria-hidden="true">↗</span>' : ''}</li>`;
+      });
+      if (!shown.length) html = `<li class="cmdk-empty" role="presentation">No matches for “${esc(input.value)}”</li>`;
+      list.innerHTML = html;
+      input.setAttribute('aria-activedescendant', shown.length ? `cmdk-opt-${active}` : '');
+    };
+
+    const move = (d: number) => {
+      if (!shown.length) return;
+      active = (active + d + shown.length) % shown.length;
+      list.querySelectorAll('.cmdk-item').forEach((el) => el.setAttribute('aria-selected', String(Number((el as HTMLElement).dataset.i) === active)));
+      input.setAttribute('aria-activedescendant', `cmdk-opt-${active}`);
+      list.querySelector(`#cmdk-opt-${active}`)?.scrollIntoView({ block: 'nearest' });
+    };
+
+    const run = (it?: Item) => {
+      if (!it) return;
+      dialog.close();
+      if (it.action === 'theme') {
+        document.querySelector<HTMLButtonElement>('.theme-toggle')?.click();
+      } else if (it.url && /^https?:/.test(it.url)) {
+        window.open(it.url, '_blank', 'noopener');
+      } else if (it.url) {
+        location.href = it.url;
+      }
+    };
+
+    const open = () => {
+      if (dialog.open) return;
+      input.value = '';
+      active = 0;
+      render();
+      dialog.showModal();
+      input.focus();
+    };
+
+    input.addEventListener('input', () => {
+      active = 0;
+      render();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+      else if (e.key === 'Enter') { e.preventDefault(); run(shown[active]); }
+    });
+    list.addEventListener('pointermove', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('.cmdk-item');
+      if (li && Number(li.dataset.i) !== active) move(Number(li.dataset.i) - active);
+    });
+    list.addEventListener('click', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLElement>('.cmdk-item');
+      if (li) run(shown[Number(li.dataset.i)]);
+    });
+    // a click on the dimmed backdrop (the dialog itself, outside the box) closes it
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    addEventListener('keydown', (e) => {
+      const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable]');
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        dialog.open ? dialog.close() : open();
+      } else if (e.key === '/' && !typing && !dialog.open) {
+        e.preventDefault();
+        open();
+      }
+    });
+    document.querySelectorAll('[data-cmdk-open]').forEach((b) => b.addEventListener('click', open));
+  }
+</script>

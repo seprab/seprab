@@ -57,6 +57,8 @@
   --radius: 12px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --measure: 46rem;
+  --wide: 68rem;            /* home bento, hero, projects grid, header */
+  --tile-radius: 20px;
 }
 
 [data-theme='dark'] {
@@ -226,6 +228,12 @@ main.container {
   padding-bottom: 5rem;
 }
 
+/* break out of the reading column to the wider layout width, centred */
+.wide {
+  margin-left: calc(50% - min(calc(var(--wide) / 2), 50vw - 1.25rem));
+  margin-right: calc(50% - min(calc(var(--wide) / 2), 50vw - 1.25rem));
+}
+
 /* ---- header / nav ---- */
 .site-header {
   position: sticky;
@@ -245,7 +253,7 @@ main.container {
 }
 
 .site-header .inner {
-  max-width: var(--measure);
+  max-width: var(--wide);
   margin: 0 auto;
   padding: 0.7rem 1.25rem;
   display: flex;
@@ -341,7 +349,7 @@ main.container {
 .hero {
   position: relative;
   isolation: isolate;
-  padding: 5rem 0 4.5rem;
+  padding: 5.5rem 0 7rem;
   display: flex;
   gap: 3rem;
   align-items: center;
@@ -464,7 +472,7 @@ main.container {
     flex-direction: column-reverse;
     align-items: flex-start;
     gap: 1.75rem;
-    padding: 3rem 0 3.25rem;
+    padding: 3rem 0 4.75rem;
   }
   .hero .portrait {
     width: 104px;
@@ -511,33 +519,6 @@ main.container {
 }
 .hero a:focus-visible {
   outline-color: var(--hero-fg);
-}
-
-/* credits: a raised card with a teal edge */
-.credits-strip {
-  position: relative;
-  margin: -1.75rem 0 0; /* overlaps the bottom of the hero band */
-  padding: 1rem 1.25rem 1rem 1.35rem;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-lift);
-  color: var(--fg-muted);
-  font-size: 0.95rem;
-  line-height: 1.75;
-}
-.credits-strip a {
-  color: var(--fg);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-.credits-strip a:hover {
-  color: var(--accent);
-  text-decoration-color: var(--accent);
 }
 
 /* ---- home-page sections ---- */
@@ -658,6 +639,14 @@ main.container {
 
 /* ---- projects grid (same cards, plus cover images) ---- */
 .projects-grid .title {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
   font-family: var(--font-display);
   font-size: 1.22rem;
   font-weight: 560;
@@ -667,26 +656,6 @@ main.container {
 .projects-grid .desc {
   margin-top: 0.45rem;
 }
-.projects-grid .cover {
-  /* full-bleed banner across the card top (negates the card padding).
-     A fixed aspect-ratio gives the image a definite height so `object-fit`
-     actually crops — a percentage height doesn't resolve against the card's
-     aspect-ratio height, which left images uncropped and pinned to the top. */
-  width: calc(100% + 2.7rem);
-  max-width: none; /* override the global img{max-width:100%}, which otherwise
-                      clamps the width and pins the image to the left */
-  margin: -1.2rem -1.35rem 1rem;
-  aspect-ratio: 8 / 3;
-  object-fit: cover;
-  object-position: center;
-  border-radius: var(--radius) var(--radius) 0 0;
-  flex: 0 0 auto;
-  transition: transform 0.6s var(--ease);
-}
-.projects-grid .card:hover .cover {
-  transform: scale(1.03);
-}
-
 /* ---- depth: cards tilt toward the pointer, with glare and a lit edge ---- */
 .post-grid .card,
 .kudos figure {
@@ -754,7 +723,8 @@ main.container {
   z-index: 4;
 }
 .post-grid .card > .cover {
-  position: static;
+  position: relative;
+  z-index: 0;
 }
 
 /* ---- CV tabs: a segmented control ---- */
@@ -1182,7 +1152,7 @@ article > .meta time {
   letter-spacing: 0.02em;
 }
 .site-footer .inner {
-  max-width: var(--measure);
+  max-width: var(--wide);
   margin: 0 auto;
   padding: 1.75rem 1.25rem 2.25rem;
   display: flex;
@@ -1229,6 +1199,774 @@ article > .meta time {
 /* the toggle shows either the sun or the moon depending on theme */
 [data-theme='dark'] .theme-toggle .sun { display: none; }
 :root:not([data-theme='dark']) .theme-toggle .moon { display: none; }
+
+/* ---- home: bento grid ------------------------------------------------------
+   The home page's sections as tiles of different sizes on the wide layout.
+   The grid pulls up over the bottom of the hero band; a light follows the
+   pointer along every tile's border (motion.ts sets --x/--y per tile). */
+.hero ~ .bento {
+  margin-top: -3.25rem;
+}
+.bento {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    'about about about about now now'
+    'about about about about credits credits'
+    'career career career career project project'
+    'career career career career time cmdk'
+    'head head head head head head'
+    'p1 p1 p1 p2 p2 p2';
+  gap: 1rem;
+}
+.t-about { grid-area: about; }
+.t-now { grid-area: now; }
+.t-credits { grid-area: credits; }
+.t-career { grid-area: career; }
+.t-project { grid-area: project; }
+.t-time { grid-area: time; }
+.t-cmdk { grid-area: cmdk; }
+.bento-head { grid-area: head; }
+.t-post-1 { grid-area: p1; }
+.t-post-2 { grid-area: p2; }
+
+@media (max-width: 900px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'about about'
+      'now credits'
+      'career career'
+      'project project'
+      'time cmdk'
+      'head head'
+      'p1 p2';
+  }
+}
+@media (max-width: 600px) {
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'about' 'now' 'credits' 'career' 'project' 'time' 'cmdk' 'head' 'p1' 'p2';
+  }
+  .hero ~ .bento {
+    margin-top: -2.25rem;
+  }
+}
+
+.tile {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.45rem 1.6rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--tile-radius);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 62%, var(--bg-soft)));
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  color: var(--fg);
+  transition:
+    transform 0.35s var(--ease),
+    box-shadow 0.35s var(--ease),
+    border-color 0.35s var(--ease);
+}
+/* keep the reveal's transitions and the hover lift together */
+.motion .bento > .tile {
+  transition:
+    opacity 0.7s var(--ease),
+    translate 0.8s var(--ease),
+    filter 0.7s var(--ease),
+    transform 0.35s var(--ease),
+    box-shadow 0.35s var(--ease),
+    border-color 0.35s var(--ease);
+}
+a.tile:hover,
+button.tile:hover,
+.t-post:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lift);
+  border-color: var(--border-strong);
+  text-decoration: none;
+}
+/* border light that follows the pointer */
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(18rem circle at var(--x, -50rem) var(--y, -50rem), color-mix(in srgb, var(--accent) 90%, transparent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+/* and a faint wash of light inside the tile */
+.tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(28rem circle at var(--x, -50rem) var(--y, -50rem), color-mix(in srgb, var(--accent) 8%, transparent), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+.bento:hover .tile::before,
+.bento:hover .tile::after {
+  opacity: 1;
+}
+
+.tile .label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+.tile h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.7rem;
+}
+.tile p {
+  margin: 0 0 0.85rem;
+}
+.tile p:last-child {
+  margin-bottom: 0;
+}
+.tile .big {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.42rem;
+  font-weight: 540;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+}
+.tile .sub {
+  color: var(--fg-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.t-about {
+  padding: 1.9rem 2.1rem 2rem;
+}
+.t-about p {
+  font-family: var(--font-serif);
+  font-size: 1.13rem;
+  line-height: 1.68;
+}
+.t-about p:first-of-type::first-letter {
+  float: left;
+  margin: 0.32rem 0.5rem 0 0;
+  font-family: var(--font-display);
+  font-size: 3.4rem;
+  line-height: 0.78;
+  font-weight: 540;
+  color: var(--accent);
+}
+
+/* "Now": tinted, with a live dot */
+.t-now {
+  background:
+    radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 62%, var(--bg-soft)));
+}
+.live-dot {
+  position: relative;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #22b37f;
+}
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.t-credits a {
+  color: var(--fg);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.t-credits a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.t-career {
+  padding: 1.9rem 2.1rem 2rem;
+}
+.t-career > p {
+  color: var(--fg-muted);
+}
+.t-career .timeline.mini {
+  margin-top: 1.2rem;
+}
+.t-career .links {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+/* featured project: a screenshot that bleeds to the tile's edges */
+.t-project {
+  color: var(--fg);
+}
+.t-project .shot {
+  display: block;
+  margin: 0 -1.6rem 1.1rem;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-soft);
+}
+.t-project .shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s var(--ease);
+}
+.t-project:hover .shot img {
+  transform: scale(1.05);
+}
+.t-project strong {
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  font-weight: 560;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.t-project .sub {
+  margin-top: auto;
+  padding-top: 0.8rem;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* local time */
+.t-time .big {
+  font-size: 1.6rem;
+}
+.t-time .local-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.t-time:not(.has-time) .sub {
+  display: none;
+}
+
+/* the search tile opens the command palette */
+button.tile {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.t-cmdk .keys {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0.1rem 0 0.8rem;
+}
+.t-cmdk .keys kbd {
+  min-width: 2.5rem;
+  height: 2.5rem;
+  display: inline-grid;
+  place-items: center;
+  font-size: 1rem;
+  border-radius: 9px;
+  border-bottom-width: 3px;
+  transition: transform 0.15s var(--ease), border-bottom-width 0.15s var(--ease);
+}
+.t-cmdk:hover .keys kbd {
+  transform: translateY(1px);
+  border-bottom-width: 2px;
+}
+@media (hover: none) {
+  .t-cmdk .keys {
+    display: none;
+  }
+}
+
+.bento-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.25rem;
+}
+.bento-head h2 {
+  margin: 0;
+}
+
+/* latest posts: the whole tile is the link */
+.t-post time {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  color: var(--fg-faint);
+}
+.t-post h3 {
+  margin: 0.45rem 0 0.5rem;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+.t-post h3 a {
+  color: var(--fg);
+}
+.t-post h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+}
+.t-post:hover h3 a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.t-post .tags {
+  margin-top: auto;
+  padding-top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.t-post .tags .chip {
+  margin-right: 0;
+}
+
+/* ---- keyboard keys ---- */
+kbd {
+  display: inline-block;
+  padding: 0.1rem 0.38rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--fg-muted);
+  background: var(--bg-soft);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+}
+
+/* ---- header search button ---- */
+.cmdk-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.1rem;
+  padding: 0 0.45rem 0 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--fg-muted);
+  cursor: pointer;
+  font: inherit;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.cmdk-trigger svg {
+  width: 1rem;
+  height: 1rem;
+}
+.cmdk-trigger .keys {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+.cmdk-trigger kbd {
+  font-size: 0.66rem;
+  padding: 0 0.3rem;
+  border-bottom-width: 1px;
+}
+.cmdk-trigger:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@media (max-width: 560px), (hover: none) {
+  .cmdk-trigger {
+    width: 2.1rem;
+    padding: 0;
+    justify-content: center;
+  }
+  .cmdk-trigger .keys {
+    display: none;
+  }
+}
+
+/* ---- dialogs: command palette and project sheet ---- */
+dialog.cmdk,
+dialog.project-sheet {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+dialog.cmdk::backdrop,
+dialog.project-sheet::backdrop {
+  background: rgb(6 12 10 / 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog.cmdk {
+  width: min(38rem, calc(100vw - 2rem));
+  margin: 12vh auto auto;
+}
+.cmdk-box {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: 0 32px 90px -24px rgb(0 0 0 / 0.55);
+  overflow: hidden;
+}
+.cmdk-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.95rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+.cmdk-row svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  color: var(--fg-faint);
+}
+.cmdk-row input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: 1.05rem var(--font-sans);
+  color: var(--fg);
+}
+.cmdk-row input::placeholder {
+  color: var(--fg-faint);
+}
+.cmdk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem;
+  max-height: min(24rem, 55vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 2rem 0 0.4rem;
+}
+.cmdk-group {
+  padding: 0.75rem 0.7rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--fg-muted);
+}
+.cmdk-item .t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+  font-weight: 500;
+}
+.cmdk-item .h {
+  flex: 0 1 auto;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--fg-faint);
+}
+.cmdk-item .ext {
+  color: var(--fg-faint);
+  font-size: 0.85rem;
+}
+.cmdk-item[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+.cmdk-item[aria-selected='true'] .t {
+  color: var(--accent-strong);
+}
+[data-theme='dark'] .cmdk-item[aria-selected='true'] .t {
+  color: var(--accent);
+}
+.cmdk-empty {
+  padding: 1.75rem 1rem;
+  text-align: center;
+  color: var(--fg-faint);
+}
+.cmdk-foot {
+  display: flex;
+  gap: 1.1rem;
+  padding: 0.6rem 1.1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.74rem;
+  color: var(--fg-faint);
+}
+.cmdk-foot kbd {
+  margin-right: 0.2rem;
+}
+@media (hover: none) {
+  .cmdk-foot,
+  .cmdk-esc {
+    display: none;
+  }
+}
+
+/* ---- projects: covers that play, cards that open ---- */
+.projects-grid.wide {
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  margin-top: 2rem;
+}
+.projects-grid .cover {
+  margin: -1.2rem -1.35rem 1.05rem;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-soft);
+  flex: 0 0 auto;
+}
+.projects-grid .cover > img,
+.projects-grid .cover > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease), opacity 0.3s var(--ease);
+}
+.projects-grid .cover > canvas {
+  opacity: 0;
+}
+.projects-grid .cover.paused > canvas {
+  opacity: 1;
+}
+.projects-grid .cover.paused > img {
+  opacity: 0;
+}
+.projects-grid .card:hover .cover > img,
+.projects-grid .card:hover .cover > canvas {
+  transform: scale(1.04);
+}
+.play-hint {
+  position: absolute;
+  left: 0.7rem;
+  bottom: 0.7rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+}
+.play-hint::before {
+  content: '▶ ';
+  font-size: 0.6rem;
+}
+.cover.paused .play-hint {
+  opacity: 1;
+}
+@media (hover: none) {
+  .play-hint {
+    display: none;
+  }
+}
+
+/* typographic cover for projects with no picture: the hero's teal, lit and
+   gridded, with the project's initials */
+.cover.art,
+.sheet-cover.art {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--blob-1) 75%, transparent), transparent 60%),
+    radial-gradient(80% 110% at 100% 100%, color-mix(in srgb, var(--blob-2) 70%, transparent), transparent 60%),
+    var(--hero-bg);
+}
+.cover.art::after,
+.sheet-cover.art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--hero-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hero-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
+  mask-image: radial-gradient(closest-side, #000, transparent);
+}
+.cover.art .mono,
+.sheet-cover.art .mono {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 3.4rem;
+  font-weight: 520;
+  letter-spacing: -0.04em;
+  color: var(--hero-fg);
+  text-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  transition: transform 0.7s var(--ease);
+}
+.projects-grid .card:hover .cover.art .mono {
+  transform: scale(1.08);
+}
+
+/* with JavaScript, the card opens into a sheet: the title becomes the
+   card-wide click target and long descriptions are trimmed to three lines */
+.projects-grid.enhanced .card {
+  cursor: pointer;
+}
+.projects-grid.enhanced .card > .title {
+  position: static;
+}
+.projects-grid.enhanced .title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+}
+.projects-grid .card:hover .title {
+  color: var(--accent);
+}
+.projects-grid.enhanced .desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.projects-grid .card > .tags {
+  z-index: 5;
+}
+
+dialog.project-sheet {
+  width: min(44rem, calc(100vw - 2rem));
+  margin: auto;
+}
+.sheet-panel {
+  position: relative;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 40px 110px -30px rgb(0 0 0 / 0.6);
+}
+.sheet-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+.sheet-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+.sheet-cover.art .mono {
+  font-size: 5rem;
+}
+.sheet-body {
+  padding: 1.5rem 1.8rem 1.8rem;
+}
+.sheet-body h2 {
+  margin: 0 0 0.7rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.sheet-desc {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+.sheet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1.2rem;
+}
+.sheet-tags:empty {
+  display: none;
+}
+.sheet-close {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease), background-color 0.25s var(--ease);
+}
+.sheet-close svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.sheet-close:hover {
+  transform: rotate(90deg);
+  background: rgb(0 0 0 / 0.65);
+}
 
 /* ---- motion ---------------------------------------------------------------
    Everything below is progressive enhancement. `.motion` is set before paint
@@ -1342,6 +2080,26 @@ article > .meta time {
     }
   }
 
+  /* the "Now" dot sends out a slow ping */
+  .live-dot::after {
+    animation: ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  /* the palette drops in, the project sheet rises in (where the card can't
+     morph into it), and both backdrops fade */
+  dialog.cmdk[open] .cmdk-box {
+    animation: pop-in 0.22s var(--ease);
+  }
+  dialog.project-sheet[open] .sheet-panel {
+    animation: rise 0.4s var(--ease);
+  }
+  html.vt-sheet dialog.project-sheet .sheet-panel {
+    animation: none;
+  }
+  dialog[open]::backdrop {
+    animation: fade-in 0.25s var(--ease);
+  }
+
   /* smooth page-to-page transitions (cross-document View Transitions);
      the header stays put and the current-page pill glides to its new spot */
   @view-transition {
@@ -1364,6 +2122,48 @@ article > .meta time {
     animation-timing-function: var(--ease);
   }
 }
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+/* a project card grows into its sheet (projects.ts names the two ends) */
+html.vt-sheet::view-transition-old(root) {
+  animation: 0.3s var(--ease) both fade-out;
+}
+html.vt-sheet::view-transition-new(root) {
+  animation: 0.3s var(--ease) both fade-in;
+}
+::view-transition-group(project-sheet),
+::view-transition-group(project-cover) {
+  animation-duration: 0.48s;
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(project-sheet),
+::view-transition-new(project-sheet) {
+  height: 100%;
+}
+::view-transition-old(project-cover),
+::view-transition-new(project-cover) {
+  height: 100%;
+  object-fit: cover;
+}
+
 @keyframes vt-out {
   to { opacity: 0; transform: translateY(-8px); }
 }
@@ -1374,7 +2174,9 @@ article > .meta time {
 /* theme switch: the new theme spreads out in a circle from the toggle
    (ThemeToggle.astro), so the default cross-fade is turned off */
 html.theme-switching .site-header,
-html.theme-switching .site-header nav a {
+html.theme-switching .site-header nav a,
+html.vt-sheet .site-header,
+html.vt-sheet .site-header nav a {
   view-transition-name: none;
 }
 html.theme-switching::view-transition-old(root),
