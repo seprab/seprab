@@ -1,5 +1,16 @@
 # Entries for the /projects/ page, ordered by `order` (ascending).
 
+- title: 'Latido - A unique and safe comm channel for my son and I'
+  description: >-
+    A private messaging app I built for my son and I to communicate. I embedded it
+    in two wireless devices with capabilities to record and send voice messages,
+    and to receive and play them back while connected to Wi-Fi, all without requiring
+    a phone or tablet. Also, I added a safe end-point for him to use AI with his voice
+    with a limited quota and schedules. 
+  image: /images/latido-device.png
+  link: https://seprab.github.io/latido
+  order: -1
+
 - title: Ponderly — a voice-native journaling app
   description: >-
     A journaling web app I designed and built end to end: you speak your day and
