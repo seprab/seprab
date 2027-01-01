@@ -46,9 +46,10 @@ experience:
       - >-
         Contribute C++ and C# fixes directly to the Unity engine source,
         including a GPU memory-leak fix in the Profiler, a thread-safety
-        overhaul of the TextCore font engine, Asset Database GUID-search
-        tooling, and configurable worker-thread counts for containerized CI
-        environments.
+        overhaul of the TextCore font engine, a garbage-collector fix for
+        IL2CPP and Mono on Windows x64 (objects freed while referenced only
+        from XMM registers), Asset Database GUID-search tooling, and
+        configurable worker-thread counts for containerized CI environments.
       - >-
         Root-caused an eight-year-old engine race condition (ARM instruction
         reordering) that froze roughly 1.2 million sessions per month for a
